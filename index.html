@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spaklz 2026 清單計算機(台灣快閃版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+    <style>
+        body {
+            background:
+                linear-gradient(115deg, rgba(236, 72, 153, 0.18) 0 18%, transparent 18% 100%),
+                linear-gradient(155deg, rgba(34, 211, 238, 0.2) 0 22%, transparent 22% 100%),
+                linear-gradient(135deg, #111827 0%, #1f2937 42%, #f8fafc 42%, #eef2ff 100%);
+            min-height: 100vh;
+        }
+
+        .img-preview {
+            width: 96px;
+            height: 96px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: zoom-in;
+        }
+
+        .tweet-trigger {
+            width: 96px;
+            height: 96px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: linear-gradient(135deg, #0f172a, #155e75);
+            color: white;
+            box-shadow: 0 10px 18px rgba(15, 23, 42, 0.16);
+            cursor: zoom-in;
+        }
+
+        .tweet-trigger span {
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .tweet-trigger small {
+            font-size: 11px;
+            color: #bae6fd;
+        }
+
+        .tweet-embed-shell {
+            max-height: 84vh;
+            overflow: auto;
+            border-radius: 12px;
+            background: white;
+            padding: 8px;
+        }
+
+        @media (max-width: 768px) {
+            thead { display: none; }
+            #item-list tr {
+                display: flex;
+                flex-direction: column;
+                padding: 1.5rem 1rem;
+                border-bottom: 2px solid #f1f5f9;
+                background: white;
+                margin-bottom: 0.5rem;
+            }
+            #item-list td {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 0.5rem 0 !important;
+                border: none !important;
+                width: 100%;
+            }
+            #item-list td:nth-child(1) { justify-content: center; }
+            #item-list td:nth-child(2) { font-size: 1.1rem; justify-content: center; text-align: center; color: #0f172a; }
+            #item-list td:nth-child(4) { justify-content: center; color: #64748b; font-size: 0.875rem; margin-bottom: 0.5rem; }
+            #item-list td:nth-child(5)::before { content: "價格"; font-weight: bold; color: #94a3b8; }
+            #item-list td:nth-child(6)::before { content: "數量"; font-weight: bold; color: #94a3b8; }
+            #item-list td:nth-child(3) { justify-content: space-between; align-items: center; padding: 0.5rem 0 !important; border: none !important; width: 100%; }
+            #item-list td:nth-child(3)::before { content: "款式"; font-weight: bold; color: #94a3b8; }
+            .qty-input { width: 100px !important; height: 44px; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 text-slate-800">
+    <button onclick="exportList()" title="生成購物清單"
+        class="fixed right-6 bottom-45 z-[100] flex h-14 w-14 items-center justify-center rounded-full bg-cyan-600 text-white shadow-2xl shadow-cyan-900/20 transition-all hover:bg-cyan-500 hover:scale-110 active:scale-95 group">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+        </svg>
+        <span class="absolute right-full mr-3 hidden rounded bg-slate-800 px-2 py-1 text-xs text-white group-hover:block whitespace-nowrap">
+            生成清單
+        </span>
+    </button>
+
+    <div class="max-w-6xl mx-auto overflow-hidden rounded-lg bg-white/95 shadow-2xl shadow-slate-950/25 ring-1 ring-white/40 backdrop-blur mb-8">
+        <header class="relative overflow-hidden bg-slate-950 px-6 py-10 text-white md:px-10">
+            <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyan-300 via-pink-400 to-amber-300"></div>
+            <div class="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                <div>
+                    <p class="mb-3 text-xs font-semibold uppercase tracking-[0.32em] text-cyan-200">Merch Calculator</p>
+                    <h1 class="text-3xl font-black tracking-tight md:text-5xl uppercase">Pop-up: Spaklz 2026 World Tour in Taipei</h1>
+                </div>
+            </div>
+        </header>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left">
+                <thead>
+                    <tr class="border-b border-slate-200 bg-slate-100/90">
+                        <th class="px-4 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">圖片</th>
+                        <th class="px-4 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">品項名稱</th>
+                        <th class="px-4 py-4 text-xs font-bold uppercase tracking-wider text-slate-500 text-center">種類</th>
+                        <th class="px-4 py-4 text-xs font-bold uppercase tracking-wider text-slate-500">備註</th>
+                        <th class="px-4 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-500">價格 (TWD)</th>
+                        <th class="px-4 py-4 text-center text-xs font-bold uppercase tracking-wider text-slate-500">數量</th>
+                    </tr>
+                </thead>
+                <tbody id="item-list" class="divide-y divide-slate-100"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="sticky bottom-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-t border-slate-200 shadow-[0_-10px_30px_rgba(0,0,0,0.1)] p-4 md:p-6">
+        <div class="max-w-6xl mx-auto flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div class="hidden md:block">
+                <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Live Total</p>
+                <p class="text-slate-600 font-medium text-sm">SPAKLZ POP-UP 2026</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-row md:gap-4 w-full md:w-auto">
+                <div class="col-span-2 sm:flex-1 bg-slate-900 text-white rounded-xl px-6 py-3 flex justify-between items-center sm:min-w-[240px] shadow-lg shadow-slate-900/40">
+                    <span class="text-xs font-medium text-slate-400">總計 (TWD)</span>
+                    <div class="text-xl font-black">NT$ <span id="twd-total">0</span></div>
+                </div>
+
+                <div class="bg-pink-50 border border-pink-100 rounded-xl px-4 py-2 flex flex-col justify-center min-w-[100px]">
+                    <span class="text-[10px] font-bold text-pink-600 uppercase mb-1">1K 滿額明信片</span>
+                    <div class="text-lg font-black text-pink-700 leading-none"><span id="bonus-event1">0</span><span class="ml-1 text-sm">張</span></div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-100 rounded-xl px-4 py-2 flex flex-col justify-center min-w-[100px]">
+                    <span class="text-[10px] font-bold text-amber-600 uppercase mb-1">2K 滿額小卡</span>
+                    <div class="text-lg font-black text-amber-700 leading-none"><span id="bonus-event2">0</span><span class="ml-1 text-sm">張</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="image-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/80 p-4">
+        <button id="close-modal" type="button" class="absolute right-4 top-4 rounded-lg bg-white/10 px-4 py-2 text-2xl font-bold text-white">&times;</button>
+        <div class="flex max-h-[92vh] max-w-[92vw] flex-col items-center gap-3">
+            <img id="modal-image" src="" class="max-h-[82vh] max-w-[92vw] rounded-lg bg-white object-contain shadow-2xl">
+            <div id="modal-tweet" class="tweet-embed-shell hidden"></div>
+            <a id="modal-source-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden rounded-lg bg-white px-4 py-2 text-sm font-bold text-slate-900 shadow-lg">開啟原貼文</a>
+        </div>
+    </div>
+
+    <script>
+    const tweetUrls = {
+        shirt: 'https://x.com/makurohime/status/2057004049283883212?s=20',
+        crossoverSnap: 'https://x.com/dollshikii/status/2057105607308480785?s=20',
+        collectionPhotocard: 'https://x.com/dollshikii/status/2057072996435538212?s=20',
+        AR_star:'https://x.com/k_mung09/status/2057059193153257576?s=20',
+        banner:'https://x.com/seupun106/status/2057001966002446346',
+        postcard:'https://x.com/seupun106/status/2057008628650123761?s=20',
+        acrylic_stand2:'',
+        showcase:'https://x.com/seupun106/status/2056998843271753928?s=20',
+        fancam_stand:'https://x.com/seupun106/status/2057005884426027075?s=20',
+        ticket:'https://x.com/seupun106/status/2056996890571644949?s=20',
+        Spin_Acrylic:'https://x.com/seupun106/status/2056998843271753928',
+    };
+
+    const items = [
+        { img: 'images/1.png', name: 'SPAKLZ-壓克力立牌', types: 28, note: '每款限購1', price: 450, max: 28, tweetUrl: tweetUrls.acrylic_stand2  },
+        { img: 'images/2.png', name: 'SPAKLZ-隨機卡包(B.F. VER.)', types: 14, note: '隨機 3張，限購2包', price: 150, max: 2, tweetUrl: tweetUrls.collectionPhotocard },
+        { img: 'images/2.png', name: 'SPAKLZ-隨機卡包(MEMBER. VER.)', types: 14, note: '隨機 3張，限購2包', price: 150, max: 2, tweetUrl: tweetUrls.collectionPhotocard },
+        { img: 'images/3.png', name: 'SPAKLZ-AR STAR徽章(A VER.)', types: 14, note: '隨機 1種，限購1個', price: 150, max: 1, tweetUrl: tweetUrls.AR_star },
+        { img: 'images/3.png', name: 'SPAKLZ-AR STAR徽章(B VER.)', types: 14, note: '隨機 1種，限購1個', price: 150, max: 1, tweetUrl: tweetUrls.AR_star },
+        { img: 'images/4.png', name: 'SPAKLZ-光柵票(B.F.VER.)', types: 14, note: '隨機，限購1張', price: 150, max: 1, tweetUrl: tweetUrls.ticket },
+        { img: 'images/4.png', name: 'SPAKLZ-光柵票(MEMBER.VER.)', types: 14, note: '隨機，限購1張', price: 150, max: 1, tweetUrl: tweetUrls.ticket },
+        { img: 'images/6.png', name: 'SPAKLZ-NFC MINI CD 鑰匙圈', types: 14, note: '每款限購1個', price: 430, max: 14 },
+        { img: 'images/7.png', name: 'SPAKLZ-LEZHIN STAGE立磚', types: 28, note: '每款限購1個', price: 380, max: 28, tweetUrl: tweetUrls.fancam_stand },
+        { img: 'images/8.png', name: 'SPAKLZ-CONCERT T-shirt）', types: 1, note: '限購1件', price: 1400, max: 1, tweetUrl: tweetUrls.shirt },
+        { img: 'images/9.png', name: 'SPAKLZ-LEZHIN舞台卡(B.F. VER.)', types: 14, note: '隨機 1種，限購1包', price: 160, max: 1, tweetUrl: tweetUrls.postcard },
+        { img: 'images/9.png', name: 'SPAKLZ-LEZHIN舞台卡(MEMBER.VER.)', types: 14, note: '隨機 1種，限購1包', price: 160, max: 1, tweetUrl: tweetUrls.postcard },
+        { img: 'images/10.png',name: 'SPAKLZ-CROSSOVER幕後花絮寫真', types: 14, note: '隨機 1種，限購2包', price: 150, max: 2, tweetUrl: tweetUrls.crossoverSnap},
+        { img: 'images/11.png', name: 'SPAKLZ-CROSSOVER 壓克力立牌', types: 14, note: '每款限購1個', max: 14, price: 400 },
+        { img: 'images/12.png', name: 'SPAKLZ-SPIN壓克力立牌', types: 14, note: '每款限購1個', price: 400, max: 14, tweetUrl: tweetUrls.Spin_Acrylic },
+        { img: 'images/13.png', name: 'SPAKLZ-手幅', types: 14, note: '每款限購1個', price: 490, max: 14, tweetUrl: tweetUrls.banner },
+        { img: 'images/14.png', name: 'SPAKLZ-BBOSIRAEGI迷你模型鑰匙圈(A VER.)', types: 14, note: '隨機 1種，限購1個', price: 250, max: 1 },
+        { img: 'images/14.png', name: 'SPAKLZ-BBOSIRAEGI迷你模型鑰匙圈(B VER.)', types: 14, note: '隨機 1種，限購1個', price: 250, max: 1 },
+        { img: 'images/15.png', name: 'SPAKLZ-BBOSIRAEGI迷你壓克力立牌(A VER.)', types: 14, note: '隨機 1種，限購1個', price: 130, max: 1 },
+        { img: 'images/15.png', name: 'SPAKLZ-BBOSIRAEGI迷你壓克力立牌(B VER.)', types: 14, note: '隨機 1種，限購1個', price: 130, max: 1 },
+        { img: 'images/16.png', name: 'SPAKLZ-迷你舞台立牌', types: 10, note: '隨機 1種，限購2包', price: 160, max: 2 },
+        { img: 'images/17.png', name: 'SPAKLZ-絨毛娃娃', types: 28, note: '每款限購1隻', price: 590, max: 28 },
+        { img: 'images/18.png', name: 'SPAKLZ-娃包', types: 1, note: '限購1個', price: 430, max: 1 },
+        { img: 'images/19.png', name: 'SPAKLZ-手燈娃娃鑰匙圈', types: 1, note: '限購1個', price: 420, max: 1 },
+        { img: 'images/20.png', name: 'SPAKLZ-BBOSIRAEGI演唱會娃衣', types: 1, note: '限購1件', price: 280, max: 1 },
+        { img: 'images/21.png', name: 'SPAKLZ-BBOSIRAEGI娃衣組A', types: 1, note: '', price: 540 },
+        { img: 'images/22.png', name: 'SPAKLZ-BBOSIRAEGI娃衣組B', types: 1, note: '', price: 540 },
+        { img: 'images/23.png', name: 'SPAKLZ-BBOSIRAEGI娃衣組C', types: 1, note: '', price: 540 },
+        { img: 'images/24.png', name: 'SPAKLZ-BBOSIRAEGI娃衣組D', types: 1, note: '', price: 430 },
+        { img: 'images/25.png', name: 'SPAKLZ-海報(B.F. VER.)', types: 1, note: '每款限購1組', price: 300, max: 1 },
+        { img: 'images/26.png', name: 'SPAKLZ-海報(MEMBER. VER.)', types: 1, note: '每款限購1組', price: 300, max: 1 },
+        { img: 'images/28.png', name: '卡包', types: 13, note: '每款限購1包', price: 150, max: 13 },
+        { img: 'images/29.png', name: 'SPAKLZ-燈箱吊飾盲袋', types: 14, note: '隨機，限購3個', price: 200, max: 3 },
+        { img: 'images/30.png', name: 'SPAKLZ-隨機氣泡飲(蜂蜜檸檬沙瓦/純氣泡水)', types: 2, note: '限購2瓶', price: 90, max: 2 },
+    ];
+
+    const itemList = document.getElementById('item-list');
+    const twdTotalDisplay = document.getElementById('twd-total');
+    const imageModal = document.getElementById('image-modal');
+    const modalImage = document.getElementById('modal-image');
+    const modalTweet = document.getElementById('modal-tweet');
+    const modalSourceLink = document.getElementById('modal-source-link');
+    const bonusEvent1Display = document.getElementById('bonus-event1');
+    const bonusEvent2Display = document.getElementById('bonus-event2');
+
+    function imageCell(item) {
+        const tweetAttr = item.tweetUrl ? ` data-tweet-url="${item.tweetUrl}"` : '';
+        return `<img src="${item.img}" class="img-preview"${tweetAttr} alt="${item.name}">`;
+    }
+
+    function renderRows() {
+        itemList.innerHTML = items.map(item => `
+            <tr class="transition-colors hover:bg-cyan-50/60">
+                <td class="px-4 py-3"><div class="flex h-24 w-24 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">${imageCell(item)}</div></td>
+                <td class="px-4 py-3 font-semibold text-slate-900">${item.name}</td>
+                <td class="px-4 py-3 text-center font-medium text-slate-700">${item.types}</td>
+                <td class="px-4 py-3 text-sm text-slate-500">${item.note}</td>
+                <td class="px-4 py-3 text-right font-medium text-slate-700">${item.price.toLocaleString()}</td>
+                <td class="px-4 py-3 text-center">
+                    <div class="inline-flex items-center rounded-lg border border-slate-200 overflow-hidden shadow-sm bg-white">
+                        <button type="button" class="minus-btn w-10 h-10 flex items-center justify-center hover:bg-slate-50 transition-colors border-r border-slate-200 text-lg font-bold text-slate-600">-</button>
+                        <input type="number" value="0" min="0" max="${item.max ?? ''}" data-price="${item.price}" class="qty-input w-12 h-10 text-center font-black outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                        <button type="button" class="plus-btn w-10 h-10 flex items-center justify-center hover:bg-slate-50 transition-colors border-l border-slate-200 text-lg font-bold text-slate-600">+</button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function calculate() {
+        let total = 0;
+        document.querySelectorAll('#item-list tr').forEach(row => {
+            const input = row.querySelector('.qty-input');
+            if (!input) return;
+            const qty = parseInt(input.value) || 0;
+            total += qty * parseInt(input.dataset.price);
+        });
+        twdTotalDisplay.textContent = total.toLocaleString();
+        
+        // Event 1 邏輯：滿 1000 元送 1 張，最多 1 張
+        bonusEvent1Display.textContent = total >= 1000 ? 1 : 0;
+
+        // Event 2 邏輯：滿 2000 可累積 2 張，之後每滿 1000 加 1 張
+        if (total >= 2000) {
+            bonusEvent2Display.textContent = Math.floor(total / 1000);
+        } else {
+            bonusEvent2Display.textContent = 0;
+        }
+    }
+
+    function showImageModal(src) {
+        modalTweet.classList.add('hidden');
+        modalTweet.innerHTML = '';
+        modalImage.src = src;
+        modalImage.classList.remove('hidden');
+        modalSourceLink.classList.add('hidden');
+        imageModal.classList.replace('hidden', 'flex');
+    }
+
+    function showTweetModal(tweetUrl) {
+        modalImage.classList.add('hidden');
+        modalImage.src = '';
+        modalTweet.classList.remove('hidden');
+        modalTweet.innerHTML = `<blockquote class="twitter-tweet" data-hide-thread="true" data-conversation="none"><a href="${tweetUrl}"></a></blockquote>`;
+        modalSourceLink.href = tweetUrl;
+        modalSourceLink.classList.remove('hidden');
+        imageModal.classList.replace('hidden', 'flex');
+
+        if (window.twttr?.widgets) {
+            window.twttr.widgets.load(modalTweet);
+        } else {
+            document.querySelector('script[src*="platform.twitter.com/widgets.js"]')?.addEventListener('load', () => {
+                window.twttr?.widgets?.load(modalTweet);
+            }, { once: true });
+        }
+    }
+
+    function bindEvents() {
+        document.querySelectorAll('#item-list tr').forEach(row => {
+            const minusBtn = row.querySelector('.minus-btn');
+            const plusBtn = row.querySelector('.plus-btn');
+            const input = row.querySelector('.qty-input');
+            const preview = row.querySelector('.img-preview');
+            const tweetButton = row.querySelector('.tweet-trigger');
+
+            minusBtn.onclick = () => {
+                input.value = Math.max(0, (parseInt(input.value) || 0) - 1);
+                calculate();
+            };
+            plusBtn.onclick = () => {
+                const current = parseInt(input.value) || 0;
+                const max = parseInt(input.max);
+
+                if (!isNaN(max) && current >= max) return;
+
+                input.value = current + 1;
+                calculate();
+            };
+            input.oninput = () => {
+                let value = parseInt(input.value) || 0;
+                const max = parseInt(input.max);
+
+                if (!isNaN(max) && value > max) {
+                    value = max;
+                }
+
+                if (value < 0) value = 0;
+
+                input.value = value;
+                calculate();
+            };
+
+            if (preview) {
+                preview.onclick = () => preview.dataset.tweetUrl ? showTweetModal(preview.dataset.tweetUrl) : showImageModal(preview.src);
+            }
+            if (tweetButton) {
+                tweetButton.onclick = () => showTweetModal(tweetButton.dataset.tweetUrl);
+            }
+        });
+
+        imageModal.onclick = () => imageModal.classList.replace('flex', 'hidden');
+        document.getElementById('close-modal').onclick = () => imageModal.classList.replace('flex', 'hidden');
+        modalImage.onclick = event => event.stopPropagation();
+        modalTweet.onclick = event => event.stopPropagation();
+        modalSourceLink.onclick = event => event.stopPropagation();
+    }
+
+    function exportList() {
+        const twdTotal = twdTotalDisplay.textContent;
+        const bonusEvent1 = bonusEvent1Display.textContent;
+        const bonusEvent2 = bonusEvent2Display.textContent;
+
+        let itemRows = '';
+        document.querySelectorAll('#item-list tr').forEach(row => {
+            const input = row.querySelector('.qty-input');
+            const qty = parseInt(input?.value) || 0;
+            if (qty <= 0) return;
+
+            const img = row.querySelector('.img-preview');
+            const imgSrc = img ? img.src : '';
+            const name = row.querySelector('td:nth-child(2)').innerText;
+            const spec = row.querySelector('td:nth-child(4)').innerText;
+            const subtotal = (qty * parseInt(input.dataset.price)).toLocaleString();
+
+            itemRows += `
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 12px 0;">${imgSrc ? `<img src="${imgSrc}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px;">` : ''}</td>
+                <td style="padding: 12px 8px;">
+                    <div style="font-weight: bold; color: #1e293b; font-size: 15px; line-height: 1.2;">${name}</div>
+                    <div style="font-size: 12px; color: #94a3b8; margin-top: 2px;">${spec}</div>
+                </td>
+                <td style="padding: 12px 0; text-align: center; font-size: 15px;">${qty}</td>
+                <td style="padding: 12px 0; text-align: right; font-weight: bold; font-size: 15px; color: #0f172a;">NT$ ${subtotal}</td>
+            </tr>`;
+        });
+
+        if (itemRows === '') {
+            alert('請先選擇商品數量');
+            return;
+        }
+
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+            <html>
+            <head>
+                <title>Spaklz 2026 購物清單</title>
+                <style>
+                    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 20px; background: #f1f5f9; color: #334155; }
+                    .receipt { width: 95%; max-width: 800px; margin: 10px auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+                    h1 { text-align: center; font-size: 1.1rem; letter-spacing: 2px; margin-bottom: 20px; border-bottom: 2px solid #0f172a; padding-bottom: 10px; }
+                    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+                    th:nth-child(1), td:nth-child(1) { width: 60px; }
+                    th:nth-child(2), td:nth-child(2) { width: auto; }
+                    th:nth-child(3), td:nth-child(3) { width: 50px; }
+                    th:nth-child(4), td:nth-child(4) { width: 100px; }
+                    .total-box { background: #f8fafc; padding: 15px; border-radius: 12px; margin-top: 20px; border: 1px solid #e2e8f0; }
+                    .bonus { color: #be123c; font-size: 0.85rem; margin-top: 15px; padding: 10px; border-left: 4px solid #fb7185; background: #fff1f2; }
+                    @media print { body { background: white; padding: 0; } .receipt { border: none; box-shadow: none; width: 100%; max-width: none; } }
+                </style>
+            </head>
+            <body>
+                <div class="receipt">
+                    <h1>SPAKLZ 2026 TOUR (TAIPEI)</h1>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>品項</th>
+                                <th style="text-align: center;">數量</th>
+                                <th style="text-align: right;">小計</th>
+                            </tr>
+                        </thead>
+                        <tbody>${itemRows}</tbody>
+                    </table>
+                    <div class="total-box">
+                        <div style="display:flex; justify-content:space-between; font-size: 16px; font-weight: bold; color: #0f172a;"><span>總計 (TWD)</span><span>NT$ ${twdTotal}</span></div>
+                    </div>
+                    <div class="bonus">
+                        <div style="font-weight: bold; margin-bottom: 4px;">特典參考</div>
+                        <div>滿額明信片：${bonusEvent1} 張</div>
+                        <div>滿額小卡：${bonusEvent2} 張</div>
+                    </div>
+                    <div style="text-align: center; font-size: 10px; color: #cbd5e1; margin-top: 20px;">
+                        Generated at ${new Date().toLocaleString()}
+                    </div>
+                </div>
+            </body>
+            </html>
+        `);
+        printWindow.document.close();
+    }
+
+    renderRows();
+    bindEvents();
+    calculate();
+    </script>
+</body>
+</html>
